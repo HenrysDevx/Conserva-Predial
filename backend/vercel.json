@@ -1,0 +1,15 @@
+{
+  "regions": ["gru1"],
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/tarefas/gerar-preventivas",
+      "schedule": "0 6 * * *"
+    }
+  ]
+}
