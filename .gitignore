@@ -23,3 +23,12 @@ frontend/video/tecnico/saida/
 frontend/video/saida.*.log
 frontend/video/modelo/
 frontend/video/.venv/
+
+# Artefatos de ferramentas de agente. Guardam trechos do que foi lido, e um
+# `git add -A` os leva junto sem querer. Nada aqui é do projeto.
+.claude-flow/
+.swarm/
+.hive-mind/
+ruvector.db
+agentdb.rvf
+agentdb.rvf.idmap.json
