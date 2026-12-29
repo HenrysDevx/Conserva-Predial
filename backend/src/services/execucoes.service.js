@@ -30,6 +30,25 @@ const TAREFAS = {
     frequencia: 'a cada hora',
     toleranciaMinutos: 3 * 60,
   },
+  // Também não é uma tarefa desta API: quem faz o backup é o GitHub Actions
+  // (.github/workflows/backup.yml), de madrugada, e ao terminar avisa aqui por
+  // POST /tarefas/backup-concluido. Entrou na lista porque o plano Free do
+  // Supabase não tem backup para restaurar pelo painel (docs/piloto.md §2.3):
+  // se este parar, não há segunda rede. E porque ele já tinha parado sem
+  // ninguém ver — de 29/11 a 28/12/2026 foram 29 execuções, 29 falhas e nenhum
+  // artefato, por falta dos dois segredos; o GitHub avisava, e o aviso não
+  // chegava a quem abre o painel todo dia.
+  //
+  // Tolerância de dois dias, não de um: a execução agendada do GitHub atrasa
+  // sozinha sob carga, e o backup corre às 03h23 enquanto a conferência diária
+  // é às 07h41. Com 26 h, uma noite atrasada já acenderia a faixa, e faixa que
+  // acende à toa é faixa que se aprende a ignorar. Com 48 h, uma noite perdida
+  // passa e duas acendem.
+  'backup-do-banco': {
+    rotulo: 'Backup do banco',
+    frequencia: 'uma vez por dia',
+    toleranciaMinutos: 48 * 60,
+  },
 };
 
 // Um mês de histórico basta para ver o padrão; mais que isso é tabela

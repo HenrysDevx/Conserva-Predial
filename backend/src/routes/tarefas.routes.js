@@ -5,6 +5,7 @@ const preventivaService = require('../services/preventiva.service');
 const execucoes = require('../services/execucoes.service');
 const conferenciaEmail = require('../services/conferenciaEmail.service');
 const { autenticarAgendador } = require('../middlewares/cron');
+const { validate } = require('../validators/validate');
 const { asyncHandler } = require('../utils/asyncHandler');
 
 const router = Router();
@@ -58,6 +59,38 @@ router.get(
   '/atrasos-pendentes',
   asyncHandler(async (req, res) => {
     res.json({ pendentes: await atrasosService.pendentes() });
+  })
+);
+
+/**
+ * O backup noturno terminou. Quem chama é o GitHub Actions
+ * (.github/workflows/backup.yml), com o mesmo CRON_SECRET das outras tarefas, logo
+ * depois de guardar o artefato cifrado.
+ *
+ * O trabalho não acontece aqui: esta rota só registra que aconteceu lá, para que a
+ * ausência vire faixa no painel da gestão e falha na conferência diária, como as
+ * demais tarefas. Registrar o fim, e não o início, é o ponto — o passo roda depois do
+ * upload do artefato, então um backup que quebrou no meio não deixa sucesso.
+ *
+ * Não existe rota para registrar falha: quando o backup falha, o passo não chega a ser
+ * executado, não há aviso nenhum, e o silêncio é exatamente o que a tolerância pega.
+ * Uma rota de falha só adiantaria o alarme em um dia, e ao custo de deixar qualquer
+ * portador do segredo acender a faixa.
+ */
+router.post(
+  '/backup-concluido',
+  validate({
+    execucao: { tipo: 'inteiro', min: 1 },
+    bytes: { tipo: 'inteiro', min: 1 },
+  }),
+  asyncHandler(async (req, res) => {
+    const { execucao, bytes } = req.body;
+    res.json(
+      await execucoes.registrar('backup-do-banco', async () => ({
+        execucao: execucao ?? null,
+        bytes: bytes ?? null,
+      }))
+    );
   })
 );
 

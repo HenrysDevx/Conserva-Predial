@@ -111,7 +111,9 @@ describe('Conferência pós-deploy', () => {
     }
 
     beforeAll(async () => {
-      await pool.query("DELETE FROM execucao_tarefa WHERE tarefa IN ('notificar-atrasos', 'gerar-preventivas', 'conferir-email')");
+      await pool.query(
+        "DELETE FROM execucao_tarefa WHERE tarefa IN ('notificar-atrasos', 'gerar-preventivas', 'conferir-email', 'backup-do-banco')"
+      );
     });
 
     afterAll(async () => {
@@ -124,7 +126,12 @@ describe('Conferência pós-deploy', () => {
         expect((await fetch(`${base}/tarefas/saude`)).status).toBe(401);
         const resp = await fetch(`${base}/tarefas/saude`, { headers: { Authorization: `Bearer ${SEGREDO}` } });
         expect(resp.status).toBe(200);
-        expect((await resp.json()).tarefas.map((t) => t.tarefa).sort()).toEqual(['conferir-email', 'gerar-preventivas', 'notificar-atrasos']);
+        expect((await resp.json()).tarefas.map((t) => t.tarefa).sort()).toEqual([
+          'backup-do-banco',
+          'conferir-email',
+          'gerar-preventivas',
+          'notificar-atrasos',
+        ]);
       } finally {
         await fechar(servidor);
       }
@@ -133,6 +140,9 @@ describe('Conferência pós-deploy', () => {
     it('acusa o aviso de atraso parado, como de 09/11/2026 em diante', async () => {
       await passagem('gerar-preventivas', 60);
       await passagem('notificar-atrasos', 3 * 24 * 60);
+      // O backup também está na lista: sem uma passagem dele, a conferência acusaria
+      // duas coisas e este teste deixaria de provar que acusa o aviso de atraso.
+      await passagem('backup-do-banco', 60);
       const { servidor, base } = await subir(app);
       try {
         const falhas = await conferir(base, 'producao', [], { segredoAgendador: SEGREDO });
@@ -143,8 +153,9 @@ describe('Conferência pós-deploy', () => {
       }
     });
 
-    it('com as duas tarefas em dia, não acusa nada; sem o segredo, nem consulta', async () => {
+    it('com as tarefas em dia, não acusa nada; sem o segredo, nem consulta', async () => {
       await passagem('notificar-atrasos', 5);
+      await passagem('backup-do-banco', 60);
       const { servidor, base } = await subir(app);
       try {
         expect(await conferir(base, 'producao', [], { segredoAgendador: SEGREDO })).toEqual([]);

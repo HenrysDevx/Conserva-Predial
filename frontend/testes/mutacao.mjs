@@ -23,6 +23,22 @@ import { pathToFileURL } from 'url';
 
 const MUTACOES = [
   {
+    // A consequência do agendador volta a valer para o backup: a gestão leria que
+    // "preventivas não são geradas" por causa de um backup parado, e iria à seção errada.
+    descricao: 'backup parado volta a mostrar a consequência do agendador',
+    arquivo: 'src/components/AvisoDoAgendador.jsx',
+    de: "{problemas.some((t) => t.tarefa !== BACKUP) && (",
+    para: "{true && (",
+    spec: 'testes/Operacao.test.jsx',
+  },
+  {
+    descricao: 'backup parado deixa de dizer o que fazer a respeito',
+    arquivo: 'src/components/AvisoDoAgendador.jsx',
+    de: "{problemas.some((t) => t.tarefa === BACKUP) && (",
+    para: "{false && (",
+    spec: 'testes/Operacao.test.jsx',
+  },
+  {
     descricao: 'RF07: material volta a ser oferecido em chamado concluído',
     arquivo: 'src/pages/ChamadoDetalhe.jsx',
     de: 'podeLancar={!encerrado && (podeGerenciar || chamado.tecnico_id === usuario.id)}',

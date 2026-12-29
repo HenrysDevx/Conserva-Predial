@@ -74,6 +74,31 @@ const MUTACOES = [
     spec: 'tests/conferenciaEmail.test.js',
   },
   {
+    // A trava é a tarefa estar na lista: fora dela, saude() nem a consulta, e a faixa do
+    // painel e a conferência diária voltam a não saber que o backup existe — que é o
+    // estado em que o sistema passou de 29/11 a 28/12/2026.
+    descricao: 'backup sai da lista de tarefas e volta a parar sem ninguém ver',
+    arquivo: 'src/services/execucoes.service.js',
+    de: "  'backup-do-banco': {\n    rotulo: 'Backup do banco',\n    frequencia: 'uma vez por dia',\n    toleranciaMinutos: 48 * 60,\n  },\n",
+    para: '',
+    spec: 'tests/agendador.test.js',
+  },
+  {
+    // Tolerância esticada: com um mês, um backup parado por semanas continua "ok".
+    descricao: 'tolerância do backup esticada a ponto de não acusar backup parado',
+    arquivo: 'src/services/execucoes.service.js',
+    de: '    toleranciaMinutos: 48 * 60,',
+    para: '    toleranciaMinutos: 30 * 24 * 60,',
+    spec: 'tests/agendador.test.js',
+  },
+  {
+    descricao: 'registro do backup grava sem exigir o segredo do agendador',
+    arquivo: 'src/routes/tarefas.routes.js',
+    de: "router.use(autenticarAgendador);",
+    para: "router.use((req, res, next) => next());",
+    spec: 'tests/agendador.test.js',
+  },
+  {
     descricao: 'conferência pós-deploy deixa de acusar tarefa agendada parada',
     arquivo: 'scripts/conferir-publicacao.js',
     de: "saude.corpo.tarefas.filter((t) => t.situacao !== 'ok')",

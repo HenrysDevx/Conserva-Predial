@@ -180,6 +180,13 @@ passam no CI e falham também sem a mudança em curso, então a causa é do ambi
 | RF08 | Sem técnico, o aviso vai para a gestão | `backend/tests/atrasos.test.js` | sem técnico designado, avisa a gestão, que é quem pode agir |
 | Agendador | Sem `CRON_SECRET` a rota fica desligada, não aberta | `backend/tests/atrasos.test.js` | sem CRON_SECRET no ambiente, a rota fica desligada em vez de aberta |
 | Agendador | Tarefa sem passagem aparece como parada | `backend/tests/agendador.test.js` | sem passagem dentro da tolerância, a tarefa aparece como parada |
+| Backup | Backup nunca registrado não passa por saudável | `backend/tests/agendador.test.js` | sem nenhum backup registrado, a tarefa aparece como "nunca" — a situação de 29/11 a 28/12 |
+| Backup | O aviso do GitHub registra o backup da noite | `backend/tests/agendador.test.js` | o aviso do GitHub registra o backup e a tarefa fica saudável |
+| Backup | Uma noite perdida tolera; duas acendem a faixa | `backend/tests/agendador.test.js` | uma noite perdida passa; duas acendem a faixa |
+| Backup | Registrar backup exige o segredo do agendador | `backend/tests/agendador.test.js` | não registra backup sem o segredo do agendador |
+| Backup | Corpo malformado no registro do backup é 4xx | `backend/tests/agendador.test.js` | corpo malformado é 4xx, nunca 500 |
+| Backup | O painel traz a consequência do backup, não a do agendador | `frontend/testes/Operacao.test.jsx` | backup parado traz a consequência do backup, não a do agendador |
+| Backup | Agendador e backup parados juntos trazem as duas consequências | `frontend/testes/Operacao.test.jsx` | agendador parado junto com o backup traz as duas consequências |
 | E-mail | Senha do e-mail recusada aparece como falha, com a resposta do servidor | `backend/tests/conferenciaEmail.test.js` | senha recusada: a tarefa fica falhando, com a resposta do servidor |
 | E-mail | Envio recusado vira aviso na hora, sem esperar a conferência | `backend/tests/conferenciaEmail.test.js` | um envio de verdade recusado vira falha na hora, sem esperar a conferência |
 | E-mail | Servidor fora do ar no envio não é tratado como senha recusada | `backend/tests/conferenciaEmail.test.js` | servidor fora do ar no envio não é senha recusada: fica para a conferência |

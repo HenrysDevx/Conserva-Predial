@@ -42,6 +42,43 @@ describe('Aviso de agendador parado', () => {
     expect(screen.getByText('Manutenção preventiva: a última passagem falhou (timeout).')).toBeInTheDocument();
   });
 
+  it('backup parado traz a consequência do backup, não a do agendador', async () => {
+    // O backup entrou na mesma faixa, mas a consequência de cima não vale para ele: backup
+    // parado não deixa de avisar atraso nem de gerar preventiva, e o agendamento dele não
+    // está na seção 2.1. Em produção esta foi a situação real de 29/11 a 28/12/2026.
+    api.get.mockResolvedValue({
+      data: {
+        tarefas: [
+          { tarefa: 'notificar-atrasos', rotulo: 'Aviso de atraso', situacao: 'ok' },
+          { tarefa: 'backup-do-banco', rotulo: 'Backup do banco', situacao: 'nunca' },
+        ],
+      },
+    });
+    render(<AvisoDoAgendador />);
+    // A faixa do agendador é "atenção" (role status), não a vermelha do e-mail (role alert).
+    const aviso = await screen.findByRole('status');
+    expect(aviso).toHaveTextContent('Backup do banco: nenhuma passagem registrada');
+    expect(aviso).toHaveTextContent('seção 2.3');
+    // A frase do agendador não pode aparecer: seria falsa e mandaria para a seção errada.
+    expect(aviso).not.toHaveTextContent('preventivas não são geradas');
+    expect(aviso).not.toHaveTextContent('seção 2.1');
+  });
+
+  it('agendador parado junto com o backup traz as duas consequências', async () => {
+    api.get.mockResolvedValue({
+      data: {
+        tarefas: [
+          { tarefa: 'notificar-atrasos', rotulo: 'Aviso de atraso', situacao: 'falhando', ultimo_erro: 'timeout' },
+          { tarefa: 'backup-do-banco', rotulo: 'Backup do banco', situacao: 'nunca' },
+        ],
+      },
+    });
+    render(<AvisoDoAgendador />);
+    const aviso = await screen.findByRole('status');
+    expect(aviso).toHaveTextContent('preventivas não são geradas');
+    expect(aviso).toHaveTextContent('seção 2.3');
+  });
+
   it('senha do e-mail recusada: diz que os e-mails não saem e o que trocar, separado do agendador', async () => {
     api.get.mockResolvedValue({
       data: {

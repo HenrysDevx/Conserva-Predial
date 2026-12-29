@@ -85,6 +85,16 @@ num banco limpo, mais `backend/tests/migracoes.test.js`.
   sistema não estão saindo" no painel e falha na conferência diária do GitHub (`/tarefas/saude`). Consertar é do
   dono: senha de app nova em `SMTP_PASSWORD` na Vercel e novo deploy (`docs/piloto.md` §2.2); o aviso sai na
   passagem seguinte. Sem SMTP configurado, a conferência passa (não é falha).
+- **Backup que para de sair**: quem faz o backup é o GitHub Actions (`.github/workflows/backup.yml`,
+  03h23), não esta API; ao terminar, ele avisa por `POST /tarefas/backup-concluido` com o mesmo
+  `CRON_SECRET`, e isso vira a tarefa `backup-do-banco` em `execucao_tarefa`. A ausência é o sinal:
+  sem registro, a gestão vê a faixa no painel e a conferência diária do GitHub falha, como nas
+  demais tarefas. Tolerância de 48 h (uma noite perdida passa, duas acendem), porque a execução
+  agendada do GitHub atrasa sozinha. **Não há rota para registrar falha**: backup que quebra não
+  chega ao passo de aviso, e o silêncio é o que a tolerância pega. Entrou porque de 29/11 a
+  28/12/2026 foram 29 execuções, 29 falhas e zero artefatos, por falta de `BACKUP_DATABASE_URL` e
+  `BACKUP_PASSPHRASE` — e no plano Free do Supabase não há backup no painel para restaurar
+  (`docs/piloto.md` §2.3). Ligar é do dono; a faixa já funciona sem isso.
 - **Anexos**: até 10 por chamado por padrão; a administração define de 1 a 20 na tela de Usuários (RF03,
   configuração `anexos_por_chamado`; o teto é de `config/anexos.js`). 422 `LIMITE_DE_ANEXOS`, conferido sob
   cadeado por chamado, e aviso à gestão aos 70% do banco (`GET /operacao/armazenamento`).
