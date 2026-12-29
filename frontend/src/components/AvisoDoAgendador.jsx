@@ -30,6 +30,11 @@ function quando(instante) {
 // link de "esqueci minha senha".
 const EMAIL = 'conferir-email';
 
+// O backup também não é tarefa do agendador: quem o faz é o GitHub Actions. Entra na mesma
+// faixa, mas não na mesma consequência — backup parado não deixa de avisar atraso nem de
+// gerar preventiva, e quem for conferi-lo não olha a seção 2.1.
+const BACKUP = 'backup-do-banco';
+
 function AvisoDoAgendador() {
   const [problemas, setProblemas] = useState([]);
   const [falhaDoEmail, setFalhaDoEmail] = useState(null);
@@ -81,10 +86,18 @@ function AvisoDeTarefas({ problemas }) {
           <li key={t.tarefa}>{FRASES[t.situacao](t)}</li>
         ))}
       </ul>
-      <p className="mt-1 text-xs">
-        Enquanto isso, avisos de atraso não saem e preventivas não são geradas. Confira o
-        agendamento (docs/piloto.md, seção 2.1).
-      </p>
+      {problemas.some((t) => t.tarefa !== BACKUP) && (
+        <p className="mt-1 text-xs">
+          Enquanto isso, avisos de atraso não saem e preventivas não são geradas. Confira o
+          agendamento (docs/piloto.md, seção 2.1).
+        </p>
+      )}
+      {problemas.some((t) => t.tarefa === BACKUP) && (
+        <p className="mt-1 text-xs">
+          Sem backup, uma perda de dados não tem de onde voltar: o plano Free do Supabase não
+          guarda cópia para restaurar. Confira os segredos do backup (docs/piloto.md, seção 2.3).
+        </p>
+      )}
     </Aviso>
   );
 }

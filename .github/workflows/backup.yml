@@ -100,6 +100,38 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      # Avisa a API que o backup de hoje saiu, para que a ausência apareça onde
+      # alguém olha. Sem isto, um backup parado só se vê em Actions: de 29/11 a
+      # 28/12/2026 foram 29 execuções seguidas falhando, por falta dos dois
+      # segredos, e ninguém soube. Agora a falta vira faixa no painel da gestão e
+      # falha na conferência diária (execucoes.service, 'backup-do-banco').
+      #
+      # Depois do upload, de propósito: só conta como feito o backup que está
+      # guardado. E o passo falha se o aviso não chegar — para o painel, backup
+      # cujo sucesso não foi registrado é indistinguível de backup que não houve,
+      # e o silêncio precisa continuar significando alguma coisa. O artefato já
+      # subiu, então nada se perde.
+      - name: Avisar a API que o backup saiu
+        if: success()
+        working-directory: backend
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::warning::CRON_SECRET não cadastrado: o painel não vai saber deste backup."
+            exit 0
+          fi
+          base=$(node -p "require('./scripts/conferir-publicacao').apiDoSite('../frontend/vercel.json')")
+          bytes=$(stat -c%s ../saida/*.gpg)
+          codigo=$(curl -sS -o /tmp/resposta.json -w '%{http_code}' -X POST "$base/tarefas/backup-concluido" \
+            -H "Authorization: Bearer $CRON_SECRET" -H 'Content-Type: application/json' \
+            --data "{\"execucao\": ${{ github.run_number }}, \"bytes\": $bytes}")
+          if [ "$codigo" != "200" ]; then
+            echo "::error::a API respondeu $codigo ao registrar o backup; o backup FOI feito e está no artefato."
+            cat /tmp/resposta.json; exit 1
+          fi
+          echo "registrado: execução ${{ github.run_number }}, $bytes bytes"
+
   ensaio:
     name: Ensaio do backup (banco migrado na hora)
     if: github.event_name == 'pull_request'

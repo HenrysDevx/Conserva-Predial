@@ -518,6 +518,18 @@ perfeito de nada.
 3. Em Actions → "Backup do banco" → Run workflow, rode uma vez na mão e
    confira que ficou verde e que o artefato `backup-N` apareceu.
 
+**Enquanto não estiver ligado, o painel acusa.** De 29/11 a 28/12/2026 o backup
+falhou 29 vezes seguidas, sem produzir um único artefato, porque o passo 2 acima
+nunca foi feito. O GitHub avisava por e-mail; o aviso não chegava a quem abre o
+painel todo dia. Desde então o backup entrou na lista de tarefas agendadas
+(`execucoes.service`, `'backup-do-banco'`): terminado o backup, o workflow avisa a
+API por `POST /tarefas/backup-concluido`, com o mesmo `CRON_SECRET` das outras
+tarefas — que **já está cadastrado**, então a faixa funciona antes mesmo de você
+ligar o backup. Sem backup registrado, a gestão vê "Backup do banco: nenhuma
+passagem registrada" no painel e a conferência diária do GitHub falha. A
+tolerância é de dois dias: uma noite perdida passa (a execução agendada do GitHub
+atrasa sozinha sob carga), duas acendem a faixa.
+
 A senha do banco e a frase vão direto para o GitHub: não passam por conversa,
 commit nem log (o GitHub esconde segredos na saída das execuções).
 
